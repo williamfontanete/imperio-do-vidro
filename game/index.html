@@ -68,6 +68,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 .nx{display:flex;gap:12px;align-items:center;text-align:left;background:#d5f2f0;border-radius:18px;padding:10px 12px;margin-top:10px}.nx img{width:78px;height:92px;object-fit:contain;flex:none}.nx svg{width:78px;height:78px;flex:none;border-radius:50%}.nx>div{flex:1}.nx strong{display:block;font-size:18px;line-height:1.1}
 .pf{display:flex;gap:14px;align-items:center;text-align:left;margin-bottom:10px}.pf svg{width:84px;height:84px;border-radius:50%;flex:none;box-shadow:0 0 0 4px #17a7b5}.pf h2{overflow-wrap:anywhere}.pf .tag{margin:0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.n4{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0 2px}.n4 span{display:flex;justify-content:space-between;gap:6px;text-align:left;background:#ffe7a3;border-radius:10px;padding:5px 9px;font-size:14px;line-height:1.15;align-items:center}.n4 b{white-space:nowrap}.n4 .ok{background:#bfeecb}
 #fixB{pointer-events:auto;position:absolute;left:14px;top:192px;width:54px;height:54px;padding:0;justify-content:center}#fixB svg{width:40px;height:40px}
 #teamB svg{width:40px;height:40px}#teamB b,#fixB b{position:absolute;right:-6px;top:-6px;min-width:24px;height:24px;line-height:24px;border-radius:12px;background:var(--coral);color:#fff;font-size:15px}
 .hb{position:fixed;left:0;top:0;pointer-events:none;text-align:center;font-size:13px;line-height:1.1;font-weight:700;color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;white-space:nowrap}
@@ -118,6 +119,7 @@ h1 img{display:block;margin:0 auto;width:min(92vw,470px,62vh);height:auto;aspect
 .gi{display:flex;gap:14px;align-items:center;text-align:left}.gi svg{width:74px;height:74px;flex:none}.gi p{margin:4px 0 0!important}
 .tag{display:inline-block;background:var(--ink);color:#fff;border-radius:9px;padding:2px 11px;font-size:15px;margin-bottom:6px}
 .wk{display:flex;gap:10px;align-items:center;text-align:left;border-top:2px solid #12343b1f;padding:9px 0}.wk svg{width:38px;height:38px;flex:none}.wk span{flex:1;font-size:15px}.wk strong{display:block;font-size:17px;line-height:1.1}
+.wk em{font-style:normal;font-size:13px;background:var(--ink);color:#fff;border-radius:7px;padding:1px 7px;margin-left:3px;white-space:nowrap}
 .sm{background:#d5f2f0;border-radius:12px;min-height:44px;padding:4px 14px;font-weight:700}.sm.hot{background:var(--coral);color:#fff}
 .sec:disabled,.card:disabled,.sm:disabled{opacity:.45}.list{text-align:left;margin:0 0 14px;padding:0 0 0 20px}.big.w{width:100%;font-size:20px;padding:8px}
 .row{display:grid;gap:10px}.sec{background:#e9dfc2;border-radius:16px;min-height:50px;font-size:18px}
@@ -140,6 +142,7 @@ const T={
   golemVida:n=>2.6*1.2**n, golens:n=>4+floor(n*2.4),
   mochila:15, mochilaNivel:5,        // quanto o jogador carrega no começo e quanto ganha por nível
   pontosMapa:3,                      // cada mundo vale 3x mais pontos que o anterior
+  nivelNavio:4,                      // nível mínimo de tudo para liberar o navio
   cura:12,                           // segundos na maca durante o dia
   quebrado:.35,                      // máquina quebrada trabalha a 35%
   bagagem:4,                         // a cada 4 níveis, leva 1 para o próximo mapa
@@ -158,7 +161,7 @@ const PADS=[
  {id:'equipe',n:'RH',d:'Contrate, treine e troque a função dos ajudantes',b:240,g:1.6,mx:10,x:-13.2,z:-1.7,rh:1,ok:l=>l.corte>0},
  {id:'treino',n:'Treinar equipe',d:'',b:220,g:1.8,mx:10,x:0,z:0,ok:()=>0},
  {id:'tempera',n:'Têmpera',d:'Transforma lapidado em temperado',b:950,g:1.8,mx:12,x:6.2,z:-5.2,x2:9.2,z2:-5.2,ok:l=>l.mesa>0},
- {id:'navio',n:'Navio',d:'Parte para o próximo mapa',b:6300,g:1,mx:1,x:7.2,z:16.6,ok:l=>l.tempera>0},
+ {id:'navio',n:'Navio',d:'Parte para o próximo mapa',b:6300,g:1,mx:1,x:7.2,z:16.6,ok:()=>!lows().length},
 ];
 const MACH=[ /* i = item que entra, o = item que sai, q = quantos consome, y = quantos produz, t = segundos */
  {id:'forno',i:0,o:1,q:3,y:1,t:3.3,ix:-5.6,iz:3.6,ox:-2.4,oz:.6,x:-5.6,z:.6},
@@ -179,6 +182,7 @@ const GOALS=[
  ['vitrine',1,'Melhore a Vitrine','Tudo passa a vender mais caro e mais rápido.'],
  ['tempera',1,'Construa a Têmpera','Transforma lapidado em temperado, a peça mais valiosa da fábrica.'],
  ['equipe',3,'Forme uma equipe de três','Com três ajudantes a fábrica roda sozinha enquanto você defende e investe.'],
+ ['min',1,'Leve tudo ao nível 4',''],
  ['navio',1,'Compre o Navio',''],
 ];
 /* funções dos ajudantes: from = areia ou saída da máquina, to = entrada da máquina ou loja */
@@ -320,10 +324,14 @@ const band=(C,out)=>{const lp=C.createBiquadFilter(),dl=C.createDelay(1),fb=C.cr
   if(!k){v(t,45,q*18,.06,{w:'sawtooth',at:1.2,hold:1});v(t,46,q*18,.045,{w:'sawtooth',at:2,hold:1,dt:seq(b,0,14,-10,22)});v(t,seq(b,57,58,63,56),q*17,.045,{w:'triangle',at:1.5,hold:1})}
   if(k===0||k===8){h(0);h(.3)}if([0,3,5,8,11,13].includes(k)&&(b%4)!==3&&R()<.5){const m=pick([69,70,72,75,76,81,82]);v(t,m,1.9,.06,{w:'sine',eco:1,dry:1,dt:R()*46-23});v(t,m+12,.7,.014,{w:'sine',dry:1,dt:R()*60-30})}
   if(b%4===3&&k===0){[81,82,87,88].forEach((m,j)=>v(t+j*.05,m,q*13,.013,{w:'sawtooth',at:q*9,to:m+3,dry:1}));ns(t,q*13,.03,900,'bandpass',q*8)}if(b%4===0&&k===0)[45,51,57].forEach(m=>v(t,m,2.8,.075,{w:'triangle',dry:1}));if(k===6&&R()<.35)ns(t,2.6,.022,500+R()*900,'bandpass',1.3)}},
+ batalha:{bpm:142,cut:3600,s(i,t,q){const b=i>>4,k=i&15,c=seq(b,[50,53,57],[50,53,57],[46,50,53],[48,52,55],[50,53,57],[53,57,60],[55,58,62],[57,61,64]),B=(b>>3)%2,tom=(g,m=57)=>{v(t,m,.24,g,{w:'triangle',to:m-22,dry:1});ns(t,.05,g*.3,380,'bandpass')};
+  if([0,3,6,8,11,14].includes(k))tom(k%8?.2:.3,k%8?60:55);if(k===4||k===12)ns(t,.13,.085,1600);if(b%4===3&&k>9)ns(t,.05,.03+.008*(k-9),1900);if(!(k&1))ns(t,.03,.017,7000);
+  v(t,c[[0,0,2,0,1,0,2,0,0,0,2,0,1,2,1,0][k]]+(k%4===2?12:0),.12,.075,{w:'sawtooth'});if(!(k&3))v(t,c[0]-12,q*3.4,.11,{w:'sawtooth'});if(k===0||k===6||k===12)c.forEach(m=>v(t,m+12,q*2.6,.03,{w:'sawtooth',at:.02}));
+  const L=[[0,74,6],[6,72,2],[8,69,8],[16,70,6],[22,69,2],[24,65,8],[32,70,4],[36,74,4],[40,77,8],[48,76,6],[54,73,2],[56,69,8]].find(n=>n[0]===(i&63));if(L&&(B||b%8>3)){v(t,L[1],q*L[2],.06,{w:'sawtooth',at:.03,eco:1,hold:1});v(t,L[1]-12,q*L[2],.035,{w:'square',at:.03,hold:1})}}},
  set(k){lp.frequency.setTargetAtTime(this[k].cut,C.currentTime,.05)}}};
-let mu=null;const muKey=()=>S.mus==='auto'?S.mode:S.mus;
-const muTick=()=>{if(!AC||AC.state!=='running')return;const k=S.vm?muKey():null,n=AC.currentTime;if(mu&&mu.k!==k){mu.out.gain.cancelScheduledValues(n);mu.out.gain.setTargetAtTime(0,n,.35);const o=mu.out;setTimeout(()=>o.disconnect(),2500);mu=null}
- if(!k)return;if(!mu){const out=AC.createGain();out.gain.setValueAtTime(0,n);out.gain.linearRampToValueAtTime(1,n+1.2);out.connect(MG);mu={k,out,b:band(AC,out),i:0,t:n+.15};mu.b.set(k)}
+let mu=null;const muKey=()=>started&&S.phase==='night'?'batalha':S.mus==='auto'?S.mode:S.mus;
+const muTick=()=>{if(!AC||AC.state!=='running')return;const k=S.vm?muKey():null,n=AC.currentTime;if(mu&&mu.k!==k){mu.out.gain.cancelScheduledValues(n);mu.out.gain.setTargetAtTime(0,n,k==='batalha'?.12:.35);const o=mu.out;setTimeout(()=>o.disconnect(),2500);mu=null}
+ if(!k)return;if(!mu){const out=AC.createGain();out.gain.setValueAtTime(0,n);out.gain.linearRampToValueAtTime(1,n+(k==='batalha'?.12:1.4));out.connect(MG);mu={k,out,b:band(AC,out),i:0,t:n+.15};mu.b.set(k)}
  const p=mu.b[k],q=15/p.bpm;if(mu.t<n)mu.t=n+.05;while(mu.t<n+.7){p.s(mu.i++,mu.t,q);mu.t+=q}};setInterval(muTick,180);
 const tune=a=>a.forEach((f,i)=>setTimeout(()=>snd(f,.18,'triangle',.16),i*95));
 let lastS={};const sndL=(k,gap,...a)=>{const n=performance.now();if(n-(lastS[k]||0)>gap){lastS[k]=n;snd(...a)}};
@@ -462,7 +470,7 @@ const hall=new THREE.Group();{const add=(g,x,z,ry=0,y=0)=>{const m=mesh(g);m.pos
  const s5=signM('MANUTENÇÃO',2.9,.66,'#ffc531','#12343b');s5.position.set(14.5,1.6,-5.28);hall.add(s5);
 add(rackG,-10.4,-6.4,PI);add(shelfG,-8.8,-9);add(shelfG,-5.4,-9);add(crateG,10.2,5.7);add(crateG,-10.2,5.7,.3);add(plantG,-3.7,-9);add(plantG,3.7,-9);
  add(deskG,-14,-3.9);add(plantG,-16.4,-4.8);add(plantG,-11.9,-4.9);add(benchG,-16.3,-1.6,PI/2);
- const s1=signM('VIDROS',3.6,.95,'#f2553d','#fff8e6');s1.position.set(0,3.55,-8.6);const s2=signM('RH',1.7,.8,'#12707b','#fff8e6');s2.position.set(-14,1.55,-5.28);const s3=signM('FÁBRICA',3,.72,'#ffc531','#12343b');s3.position.set(7.1,3.15,-9.6);const s4=signM('LOJA',2.2,.72,'#ffc531','#12343b');s4.position.set(-7.1,3.15,-9.6);hall.add(s1,s2,s3,s4);
+ const s1=signM('VENDAS',3.6,.95,'#f2553d','#fff8e6');s1.position.set(0,3.55,-8.6);const s2=signM('RH',1.7,.8,'#12707b','#fff8e6');s2.position.set(-14,1.55,-5.28);const s3=signM('FÁBRICA',3,.72,'#ffc531','#12343b');s3.position.set(7.1,3.15,-9.6);const s4=signM('LOJA',2.2,.72,'#ffc531','#12343b');s4.position.set(-7.1,3.15,-9.6);hall.add(s1,s2,s3,s4);
 }sc.add(hall);
 const pileG=merge([[G.dome(1.05),'#f1e6d6',0,0,0,0,0,0,1,.28,1],[G.cyl(.16,.86,.72,14),'#fff',0,.38],[G.dome(.17),'#fff',0,.72],[G.dome(.45),'#f1e6d6',.8,0,.45,0,0,0,1,.5,1],[G.sph(.1,6),'#fff',-.9,.08,.6]]);
 
@@ -494,7 +502,7 @@ const drawPad=p=>{if(p.rh){if(p.key==='rh')return;p.key='rh';const g=p.cx;g.clea
  g.lineWidth=12;g.strokeStyle=can?'#f2553d':'#12343b66';g.beginPath();g.roundRect(12,12,232,232,34);g.stroke();
  if(imgs[p.id].complete)g.drawImage(imgs[p.id],75,24,106,106);
  g.textAlign='center';g.fillStyle='#12343b';g.font='800 60px "Baloo 2",sans-serif';g.fillText(fmt(left),128,194);
- g.font='700 36px "Baloo 2",sans-serif';g.fillText(l?'nv '+(l+1):'novo',128,232);p.tx.needsUpdate=true};
+ g.font='700 36px "Baloo 2",sans-serif';g.fillText(l?'nv '+l+' → '+(l+1):'novo',128,232);p.tx.needsUpdate=true};
 
 const drawFix=p=>{const c=fixCost(p),can=S.coins>=min(c,K()*3),key=fmt(max(1,c))+can;if(p.key===key)return;p.key=key;const g=p.cx;g.clearRect(0,0,256,256);g.fillStyle=can?'#fff8e6':'#fff8e6b0';g.beginPath();g.roundRect(8,8,240,240,38);g.fill();g.lineWidth=14;g.strokeStyle='#f2553d';g.stroke();if(imgs.chave.complete)g.drawImage(imgs.chave,84,18,88,88);g.textAlign='center';g.fillStyle='#12343b';g.font='800 58px "Baloo 2",sans-serif';g.fillText(fmt(max(1,c)),128,168);g.font='700 38px "Baloo 2",sans-serif';g.fillText(p.n,128,216,216);p.tx.needsUpdate=true};
 
@@ -603,15 +611,21 @@ const close=()=>{$('modal').hidden=true;paused=!started;look=null};let look=null
 /* bagagem: o que o progresso deste mapa rende no próximo */
 const bag=()=>{const lv={};for(const k of['pa','mochila','forno','canhao','vitrine','treino'])lv[k]=min(4,floor(S.lv[k]/T.bagagem));return{lv,staff:min(4,Math.ceil(S.staff.length/2)),fama:PADS.reduce((a,p)=>a+S.lv[p.id],0)*.004,coins:min(S.coins*3,70*K()*T.custoMapa)}};
 const bagHTML=()=>{const b=bag(),l=PADS.filter(p=>b.lv[p.id]&&p.id!=='pa').map(p=>`${p.n} nível ${b.lv[p.id]}`).join(', ');return`<ul class="list"><li>Fama: tudo vende ${Math.round(b.fama*100)}% mais caro, para sempre</li>${l?`<li>Começa com ${l}</li>`:''}${b.lv.pa?`<li>Prática: a próxima pá já começa no nível ${b.lv.pa+1}</li>`:''}${b.staff?`<li>${b.staff} ajudante${b.staff>1?'s vão':' vai'} junto</li>`:''}</ul>`};
-const curG=()=>GOALS.findIndex(g=>S.lv[g[0]]<g[1]),gT1=g=>g[0]==='pa'?'Compre a '+shv()[0].toLowerCase():g[2],gT2=g=>g[0]==='pa'?shvWhy()+' Está na sala de manutenção, à direita da fábrica.':g[3];
-const goalCard=()=>{const i=curG();if(i<0)return;const g=GOALS[i],p=PADS.find(q=>q.id===g[0]),last=g[0]==='navio',nm=MAPS[(S.world+1)%4],[x,z]=padPos(p);look={x,z:z+(last?0:2.4),zoom:.8};S.seen=g[0]+g[1];tune([587,880]);
- modal(`<span class="tag">${last?'Última meta deste mapa':`Meta ${i+1} de ${GOALS.length}`}</span><div class="gi">${svg(p.id)}<div><h2>${gT1(g)}</h2><p>${last?`Ao comprar, você termina ${MAPS[S.world%4].n} e parte para um novo desafio: ${nm.n}.`:gT2(g)}</p></div></div>${last?`<p style="margin:12px 0 4px;text-align:left"><b>O que você leva hoje.</b> Quanto mais melhorar aqui, mais leva:</p>${bagHTML()}`:`<p style="margin:10px 0">Custa ${fmt(cost(p)-(S.paid[p.id]||0))}. Siga a seta amarela.</p>`}<button class="big" data-a="x">Vamos lá</button>`,{x:close},1)};
+/* o que ainda está abaixo do nível mínimo, do mais barato para o mais caro */
+const NEED=['pa','mochila','forno','canhao','corte','mesa','vitrine','tempera','treino'],lvl4=k=>k==='treino'?(S.staff.length?S.lv.treino+1:0):S.lv[k],padOf=k=>PADS.find(p=>p.id===k),left=p=>cost(p)-(S.paid[p.id]||0);
+const lows=()=>NEED.filter(k=>lvl4(k)<T.nivelNavio).map(padOf).sort((a,b)=>left(a)-left(b));
+const undone=g=>g[0]==='min'?lows().length>0:S.lv[g[0]]<g[1];
+/* placa da meta: para "tudo no nível 4" aponta a melhoria mais barata que falta; treinar é no RH */
+const goalPad=g=>g[0]==='min'?lows()[0]||padOf('navio'):padOf(g[0]),goalPos=p=>padPos(p.id==='treino'?HR:p);
+const curG=()=>GOALS.findIndex(undone),gT1=g=>g[0]==='pa'?'Compre a '+shv()[0].toLowerCase():g[2],gT2=g=>g[0]==='pa'?shvWhy()+' Está na sala de manutenção, à direita da fábrica.':g[3];
+const goalCard=()=>{const i=curG();if(i<0)return;const g=GOALS[i],p=goalPad(g),all=g[0]==='min',last=g[0]==='navio',nm=MAPS[(S.world+1)%4],[x,z]=goalPos(p);look={x,z:z+(last?0:2.4),zoom:.8};S.seen=g[0]+g[1];tune([587,880]);
+ modal(`<span class="tag">${last?'Última meta deste mapa':`Meta ${i+1} de ${GOALS.length}`}</span><div class="gi">${svg(all?'gear':p.id)}<div><h2>${gT1(g)}</h2><p>${last?`Ao comprar, você termina ${MAPS[S.world%4].n} e parte para um novo desafio: ${nm.n}.`:all?`O navio só é liberado com a fábrica inteira no nível ${T.nivelNavio}. A seta amarela mostra a próxima melhoria.`:gT2(g)}</p></div></div>${last?`<p style="margin:12px 0 4px;text-align:left"><b>O que você leva hoje.</b> Quanto mais melhorar aqui, mais leva:</p>${bagHTML()}`:all?`<div class="n4">${NEED.map(k=>{const v=lvl4(k),ok=v>=T.nivelNavio;return`<span class="${ok?'ok':''}">${k==='treino'?'Ajudantes':padOf(k).n}<b>${min(v,T.nivelNavio)} de ${T.nivelNavio}</b></span>`}).join('')}</div>`:`<p style="margin:10px 0">Custa ${fmt(left(p))}. Siga a seta amarela.</p>`}<button class="big" data-a="x">Vamos lá</button>`,{x:close},1)};
 $('goal').onclick=()=>{if(!paused&&!cine&&S.phase==='day'&&(S.lv.pa||S.world))goalCard()};
 /* RH */
 const team=atHR=>{const c=cost(HR),full=S.staff.length>=HR.mx,tc=cost(TR),a={x:close,h(){roles(-1)},t(){S.coins-=tc;S.lv.treino++;tune([523,784]);save();team(atHR)}};
  S.staff.forEach((s,i)=>{a['r'+i]=()=>roles(i,atHR);a['c'+i]=()=>{if(S.coins>=healC()){S.coins-=healC();s.q=T.cura;tune([523,784]);save();team(atHR)}}});
- modal(`<h2>${atHR?'RH':'Equipe'}</h2><p>${S.staff.length?'Você tem '+fmt(S.coins)+' moedas.':'Contrate alguém e diga o que ele vai fazer.'}</p>`+(S.phase==='night'&&S.staff.length?'<p><b>Durante o ataque ninguém troca de função.</b> Organize a equipe de dia.</p>':'')+(needs()?`<p>${S.phase==='night'?'Quem for para a enfermaria agora só volta ao amanhecer.':'De dia, a cura leva o caminho até a enfermaria e mais '+T.cura+' segundos.'}</p>`:'')+S.staff.map((s,i)=>`<div class="wk">${svg(s.h<=0?'cura':ROLES[s.r].i)}<span><strong>${NAMES[i]}</strong>${s.h>0?ROLES[s.r].n:!s.q?'Ferido':S.phase==='night'?'Na enfermaria até amanhecer':W[i]?.bed?`Em cura, ${Math.ceil(s.q)} s`:'A caminho da enfermaria'}</span>${s.h<=0&&s.q?'':s.h<=0?`<button class="sm hot" data-a="c${i}" ${S.coins<healC()?'disabled':''}>Curar ${fmt(healC())}</button>`:`<button class="sm" data-a="r${i}" ${S.phase==='night'?'disabled':''}>Mudar função</button>`}</div>`).join('')+
- `<div class="row" style="margin-top:12px">${atHR?`<button class="big w" data-a="h" ${full||S.coins<c?'disabled':''}>${full?'Equipe completa':'Contratar por '+fmt(c)}</button>${S.staff.length&&S.lv.treino<TR.mx?`<button class="sec" data-a="t" ${S.coins<tc?'disabled':''}>Treinar todos por ${fmt(tc)}: mais rápidos, fortes e carregam mais</button>`:''}`:'<p style="margin:0">Para contratar ou treinar, vá à sala do RH.</p>'}<button class="sec" data-a="x">Fechar</button></div>`,a)};
+ modal(`<h2>${atHR?'RH':'Equipe'}</h2><p>${S.staff.length?'Ajudantes no <b>nível '+(S.lv.treino+1)+'</b> de '+(TR.mx+1)+'. Você tem '+fmt(S.coins)+' moedas.':'Contrate alguém e diga o que ele vai fazer.'}</p>`+(S.phase==='night'&&S.staff.length?'<p><b>Durante o ataque ninguém troca de função.</b> Organize a equipe de dia.</p>':'')+(needs()?`<p>${S.phase==='night'?'Quem for para a enfermaria agora só volta ao amanhecer.':'De dia, a cura leva o caminho até a enfermaria e mais '+T.cura+' segundos.'}</p>`:'')+S.staff.map((s,i)=>`<div class="wk">${svg(s.h<=0?'cura':ROLES[s.r].i)}<span><strong>${NAMES[i]} <em>nível ${S.lv.treino+1}</em></strong>${s.h>0?ROLES[s.r].n:!s.q?'Ferido':S.phase==='night'?'Na enfermaria até amanhecer':W[i]?.bed?`Em cura, ${Math.ceil(s.q)} s`:'A caminho da enfermaria'}</span>${s.h<=0&&s.q?'':s.h<=0?`<button class="sm hot" data-a="c${i}" ${S.coins<healC()?'disabled':''}>Curar ${fmt(healC())}</button>`:`<button class="sm" data-a="r${i}" ${S.phase==='night'?'disabled':''}>Mudar função</button>`}</div>`).join('')+
+ `<div class="row" style="margin-top:12px">${atHR?`<button class="big w" data-a="h" ${full||S.coins<c?'disabled':''}>${full?'Equipe completa':'Contratar por '+fmt(c)}</button>${S.staff.length&&S.lv.treino<TR.mx?`<button class="sec" data-a="t" ${S.coins<tc?'disabled':''}>Treinar todos para o nível ${S.lv.treino+2} por ${fmt(tc)}</button>`:''}`:'<p style="margin:0">Para contratar ou treinar, vá à sala do RH.</p>'+(S.lv.treino<TR.mx?'':'')}<button class="sec" data-a="x">Fechar</button></div>`,a)};
 const roles=(i,atHR=1)=>{if(i>=0&&S.phase==='night')return;const a={x:()=>team(atHR)};for(const k in ROLES)a[k]=()=>{if(i<0){if(S.coins<cost(HR))return;hire(k)}else setRole(i,k);close()};
  modal(`<h2>${i<0?'Qual será a função?':'Nova função de '+NAMES[i]}</h2><p>Você pode mudar depois, sempre de dia.</p>`+Object.entries(ROLES).map(([k,r])=>{const no=r.need&&!S.lv[r.need],n=S.staff.filter((s,j)=>s.r===k&&j!==i).length;return`<button class="card" data-a="${k}" ${no?'disabled':''} style="padding:7px 14px;margin-top:8px"><svg viewBox="0 0 100 100" style="width:40px;height:40px">${ICON[r.i]}</svg><span><strong>${r.n}</strong>${no?'Falta construir '+{corte:'a Mesa de corte',mesa:'a Lapidação',tempera:'a Têmpera'}[r.need]:r.d}${n?`. Já tem ${n}`:''}</span></button>`}).join('')+`<button class="sec" data-a="x" style="width:100%;margin-top:12px">Voltar</button>`,a)};
 const fixes=()=>{const L=ST.filter(o=>o.on()&&(S.dm[o.k]||0)>.01),night=S.phase==='night',tot=L.reduce((x,o)=>x+fixCost(o),0),a={x:close},pay=o=>{const c=fixCost(o);if(S.coins<c)return;S.coins-=c;S.dm[o.k]=0;S.br[o.k]=0};
@@ -729,7 +743,7 @@ const menu=()=>{const h=floor(S.played/3600),m=floor(S.played/60)%60,op=(o,v)=>O
  modal(`<h2>Configurações</h2><p>${MAPS[S.world%4].n}, mapa ${S.world+1}. ${S.night} noites. ${h?h+' h ':''}${m} min jogados.<br><b>${CL.st==='ok'?'Progresso salvo na sua conta.':CL.st==='wait'?'Conectando à sua conta.':'Progresso salvo só neste aparelho.'}</b>${self.IV?` Versão ${+self.IV.v}.`:''}</p>
  <h3>Modo de jogo</h3>${modeHTML()}
  <h3>Som</h3><label class="sl" for="vm"><span>Música</span><input type="range" id="vm" min="0" max="100" value="${Math.round(S.vm*100)}"><output id="vmO"></output></label><label class="sl" for="vs"><span>Efeitos</span><input type="range" id="vs" min="0" max="100" value="${Math.round(S.vs*100)}"><output id="vsO"></output></label>
- <div class="two"><label for="mus">Qual música<select id="mus">${op({auto:'A do modo',facil:'Bem calma',normal:'Calma',dificil:'Nervosa',insano:'Terror'},S.mus)}</select></label><label for="fx">Tipo de efeito<select id="fx">${op({normal:'Clássico',suave:'Suave',retro:'Retrô'},S.fx)}</select></label></div>
+ <div class="two"><label for="mus">Música do dia<select id="mus">${op({auto:'A do modo',facil:'Bem calma',normal:'Calma',dificil:'Nervosa',insano:'Terror'},S.mus)}</select></label><label for="fx">Tipo de efeito<select id="fx">${op({normal:'Clássico',suave:'Suave',retro:'Retrô'},S.fx)}</select></label></div>
  <h3>Jogador</h3><div class="two"><button class="sec" data-a="g">Trocar roupa</button><button class="sec" data-a="v">Perfil e avatar</button></div><button class="sec" data-a="c" style="width:100%;margin-top:10px">Levar progresso para outro aparelho</button><button class="sec dg" data-a="r" style="width:100%;margin-top:10px">Recomeçar do zero</button>
  <div class="ft"><button class="big w" data-a="x">Continuar</button></div>`,{x:close,g:()=>closet(),v:()=>profile(),c:()=>carry(),r:()=>wipe(),...modeActs(menu)});
  const lab=()=>{for(const k of['vm','vs'])$(k+'O').textContent=S[k]?Math.round(S[k]*100)+'%':'Mudo'};lab();for(const k of['vm','vs']){const e=$(k);e.oninput=()=>{S[k]=e.value/100;lab();vol();muTick()};e.onchange=()=>{save();if(k==='vs')tune([660,880])}}
@@ -817,7 +831,7 @@ const step=dt=>{
 /* objetivo atual */
 const goal=()=>{if(banT>0)return[ban];if(S.phase==='night')return[`De pé: ${standing().length} de ${alive().length}. Não deixe metade cair!`];if(S.time>dia()-10&&(S.lv.pa||S.world))return['A noite chega em '+Math.ceil(dia()-S.time)+' s. Prepare-se!'];
  if(S.lv.pa<1&&!S.world){const has=S.pack.some(i=>i>0),sand=S.pack.filter(i=>!i).length;if(S.coins>=cost(PADS[0])-(S.paid.pa||0))return['Compre a pá na sala de manutenção',PADS[0].x,PADS[0].z,'pa'];if(has)return['Entregue o vidro no balcão',0,-6.3];if(S.pile>0&&!sand)return['Recolha as moedas',CASH.x,CASH.z];if(sand>=cap()||(sand&&P.z<GATE))return['Leve a areia ao forno',-5.6,3.6];if(S.out[0]>1||(S.out[0]&&S.inp[0]<3))return['Pegue as chapas de vidro',-2.4,.6];if(S.inp[0]>2)return['O forno está fundindo. Espere aqui',-2.4,.6];if(S.stock[1])return['Os clientes estão pagando',CASH.x,CASH.z];return['Arraste o dedo para andar. Cave na praia',piles[2].x,piles[2].z]}
- const i=curG();if(i<0)return['Tudo pronto'];const g=GOALS[i],p=PADS.find(q=>q.id===g[0]),c=cost(p)-(S.paid[p.id]||0);return[(g[0]==='navio'?'Última meta: ':`Meta ${i+1} de ${GOALS.length}: `)+gT1(g)+(S.coins>=c?'. Já dá!':' ('+fmt(c)+')'),...padPos(p),p.id]};
+ const i=curG();if(i<0)return['Tudo pronto'];const g=GOALS[i],p=goalPad(g),c=left(p);if(g[0]==='min')return[`Meta ${i+1} de ${GOALS.length}: ${p.id==='treino'?'Treine os ajudantes':p.n} até o nível ${T.nivelNavio}, ${lvl4(p.id)} de ${T.nivelNavio} (${S.coins>=c?'já dá!':fmt(c)})`,...goalPos(p),p.id==='treino'?'equipe':p.id];return[(g[0]==='navio'?'Última meta: ':`Meta ${i+1} de ${GOALS.length}: `)+gT1(g)+(S.coins>=c?'. Já dá!':' ('+fmt(c)+')'),...padPos(p),p.id]};
 
 /* ===== DESENHO ===== */
 let avShown=-1,lvC=0,luT=0,zm=1,lx=0,lz=6,lb=9,shake=0,nt=0,tm=0,cx=0,cz=6,started=false;
@@ -889,7 +903,7 @@ const loop=t=>{requestAnimationFrame(loop);const raw=(t-last)/1000;last=t;const 
 const go=()=>{started=true;$('title').hidden=true;$('hud').hidden=false;paused=false;syncW();cx=P.x;cz=P.z;try{AC=AC||new (self.AudioContext||self.webkitAudioContext)();if(!SG){SG=AC.createGain();MG=AC.createGain();const L=AC.createDynamicsCompressor();SG.connect(L);MG.connect(L);L.connect(AC.destination);SG.gain.value=MG.gain.value=0;vol()}AC.resume()}catch(e){}tune([523,659,784])};
 $('play').onclick=go;
 const boot=d=>{if(d&&d.v===1)load(d);dress();buildEnv();requestAnimationFrame(loop);let ok=0;const ready=()=>{if(ok++)return;$('play').disabled=false;$('play').textContent=S.played>5?'Continuar':'Jogar'};if(!self.claude?.use)ready();else{$('play').textContent='Abrindo sua conta';setTimeout(ready,4000)}connect().then(ready)};
-self.GAME={dia,wipe,MODE,modeTip,band,closet,gifts,avatars,profile,prize,levelUp,retro,thumb,avSvg,avDef,fitDef,FIT,AV,dress,wear,/* botão voltar do Android: true = tratado aqui */back(){if(!started)return false;if(cine)return true;if($('modal').hidden)menu();else acts.x?.();return true},menu,code,decode,ST,journey,ranking,total,ptsCur,lvOf,CL,META:()=>META,push,W:()=>W,fixes,cust:()=>[...cust,...gone].map(c=>[c.x,c.z]),fixCost,hire,team,roles,goalCard,setRole,startNight,HR,TR,get cine(){return cine},set cine(v){cine=v},get S(){return S},P,IN,MACH,PADS,step,draw,cost,cap,go,GO:()=>GO,piles:()=>piles,padPos,close,travel,SHOP,CASH,pause(v){paused=v},get paused(){return paused}};
+self.GAME={lows,goal,curG,muKey,GOALS,dia,wipe,MODE,modeTip,band,closet,gifts,avatars,profile,prize,levelUp,retro,thumb,avSvg,avDef,fitDef,FIT,AV,dress,wear,/* botão voltar do Android: true = tratado aqui */back(){if(!started)return false;if(cine)return true;if($('modal').hidden)menu();else acts.x?.();return true},menu,code,decode,ST,journey,ranking,total,ptsCur,lvOf,CL,META:()=>META,push,W:()=>W,fixes,cust:()=>[...cust,...gone].map(c=>[c.x,c.z]),fixCost,hire,team,roles,goalCard,setRole,startNight,HR,TR,get cine(){return cine},set cine(v){cine=v},get S(){return S},P,IN,MACH,PADS,step,draw,cost,cap,go,GO:()=>GO,piles:()=>piles,padPos,close,travel,SHOP,CASH,pause(v){paused=v},get paused(){return paused}};
 const hot=self.claude?.hot;hot?.snapshot?.(()=>S);
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 document.fonts?.ready.then(()=>{for(const p of PADS)p.key=''});
