@@ -782,8 +782,8 @@ const draw=dt=>{tm+=dt;const w=innerWidth,h=innerHeight;if(draw.w!==w||draw.h!==
  for(const p of PADS){p.vis=started&&S.lv[p.id]<p.mx&&!!p.ok(S.lv)&&(S.lv.pa>0||!S.world||p.id==='pa')&&!(p.id==='navio'&&S.phase==='night');p.m.visible=p.vis;if(p.vis){drawPad(p);const[x,z]=padPos(p);p.m.position.set(x,.04,z);p.m.scale.setScalar(p===P.pad?1.07:1)}}
  /* placas de conserto, fumaça e barras de vida */
  let bi=0;const bar=(x,y,z,f,t)=>{const b=HB[bi++];if(!b)return;const[a,c]=proj(x,y,z);if(a<-40||a>innerWidth+40||c<96||c>innerHeight+20){b.e.hidden=true;return}b.e.hidden=false;b.e.style.transform=`translate(${a}px,${c}px) translate(-50%,-50%)`;if(b.t!==t){b.t=t;b.e.firstChild.textContent=t}b.i.hidden=f===null;if(f!==null){b.b.style.width=max(3,f*100)+'%';b.b.style.background=f>.6?'#48bd68':f>.3?'#ffc531':'#f2553d'}};
- cam.updateMatrixWorld();if(started&&!look)for(const s of ST){const d=S.dm[s.k]||0;s.vis=s.on()&&d>.01;s.m.rotation.z=S.br[s.k]?.09:0;if(s.on()&&S.br[s.k]&&R()<dt*7)burst(s.x+R()-.5,s.y*.6,s.z,'#5f5263',1,1.5);if(s.on()&&(d>.01||S.phase==='night'))bar(s.x,s.y,s.z,1-d,S.br[s.k]?s.n+' quebrado':'')}
- for(const s of ST){s.sv=s.vis&&started;const m=s.pm;if(m)m.visible=s.sv;if(s.sv){drawFix(s);m.position.set(s.px,.05,s.pz);m.scale.setScalar(s===P.pad?.8:.74)}}
+ cam.updateMatrixWorld();if(started&&!look)for(const s of ST){const d=S.dm[s.k]||0;s.vis=!!s.on()&&d>.01;s.m.rotation.z=S.br[s.k]?.09:0;if(s.on()&&S.br[s.k]&&R()<dt*7)burst(s.x+R()-.5,s.y*.6,s.z,'#5f5263',1,1.5);if(s.on()&&(d>.01||S.phase==='night'))bar(s.x,s.y,s.z,1-d,S.br[s.k]?s.n+' quebrado':'')}
+ for(const s of ST){s.sv=!!(s.vis&&started&&s.on());const m=s.pm;if(m)m.visible=s.sv;if(s.sv){drawFix(s);m.position.set(s.px,.05,s.pz);m.scale.setScalar(s===P.pad?.8:.74)}}
  if(started&&!look&&!cine)for(const w of W)bar(w.x,2.35,w.z,w.s.q?1-w.s.q/T.cura:w.s.h<.995||S.phase==='night'?w.s.h:null,w.s.q?(!w.bed?'Indo se curar':S.phase==='night'?'Até amanhecer':`Curando ${Math.ceil(w.s.q)} s`):w.hurt?'Ferido':ROLES[w.s.r].s);while(bi<HB.length)HB[bi++].e.hidden=true;
  /* pilhas */
  for(const m of IT)m.count=0;
