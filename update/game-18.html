@@ -208,6 +208,12 @@ h1 img{display:block;margin:0 auto;width:min(92vw,470px,62vh);height:auto;aspect
 .cq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center;font-size:12.5px;line-height:1.1}.cq div{background:#ffe7a3;border-radius:14px;padding:8px 3px}.cq .no{background:#e9dfc2;opacity:.55}.cq svg{display:block;width:34px;height:34px;margin:0 auto 4px}
 .t-nt .hd{background:#a86f00}.nt{background:#fff;border-radius:18px;padding:11px 13px;margin-bottom:10px;display:grid;grid-template-columns:50px minmax(0,1fr);gap:8px 12px;align-items:center;font-size:15px;line-height:1.2;text-align:left;width:100%}.nt button.f{background:none;padding:0}.nt>svg,.nt button.f svg{display:block;width:50px;height:50px;border-radius:50%}.nt>svg.ic{border-radius:0;padding:3px}.nt strong{display:block;font-size:17px;font-weight:800}.nt small{font-size:13px;color:#56696d}.nt .two{grid-column:1/-1}.nt.new{box-shadow:inset 0 0 0 3px var(--coral)}.nt .sec{min-height:46px}.nt .big{min-height:46px!important;box-shadow:0 4px 0 #0c5a31!important}
 .pzg{display:flex;gap:12px;align-items:center;text-align:left;background:#d5f2f0;border-radius:16px;padding:10px 14px;margin:0 0 14px;line-height:1.2;font-size:15px}.pzg svg{width:42px;height:42px;flex:none}.pzg strong{display:block;font-size:17px;font-weight:800}.row .sec{position:relative}
+/* ===== TELAS GRANDES: --z vem do tamanho da tela (1 no celular) ===== */
+#hmB{zoom:var(--z,1);max-width:none!important}
+#box,#wallB,#title>div,#tst{zoom:var(--z,1)}#hud{zoom:var(--zh,1)}
+#box{max-height:calc((100vh - 36px - var(--safe-area-inset-top,0px))/var(--z,1))!important;max-height:calc((100dvh - 36px - var(--safe-area-inset-top,0px))/var(--z,1))!important}
+#modal.full #box{max-width:none!important;height:calc(100vh/var(--z,1))!important;height:calc(100dvh/var(--z,1))!important;max-height:none!important}
+#wallB{max-height:calc(92vh/var(--z,1))!important}
 </style>
 <div id="title"><div><h1><img src="logo.webp" alt="Império do Vidro" width="1000"></h1><p>Da areia da praia ao vidro temperado. À noite, os golens vêm quebrar tudo.</p></div><div><button class="big" id="play" disabled>Carregando</button><br><button class="gbt" id="gT" hidden></button><button class="sec" id="rkT">Ver ranking</button></div></div>
 <div id="home" hidden><div id="hmB"></div></div>
@@ -1729,7 +1735,7 @@ const step=dt=>{
    const d=w.fx;if(d){if(moveTo(w,d.px,d.pz,sp,dt)){turn(w,d.x-w.x,d.z-w.z,dt);if(fix(d,dt,.14)&&w.t<=0){w.t=.45;w.sw=1;burst(d.x,1.2,d.z+.8,'#ffc531',2,3)}}}else moveTo(w,-2.4,-3.6,sp,dt);continue}
   if(w.st===0){
    if(r.from==='praia'){if(S.world&&!S.lv.pa){moveTo(w,-3,7.6,sp,dt);continue}if(!w.p||w.p.a<1){w.p=null;let bd=99;for(const p of piles)if(p.a>=1){const d=hypot(p.x-w.x,p.z-w.z)+R()*4;if(d<bd){bd=d;w.p=p}}}
-    if(w.p&&hypot(w.p.x-w.x,w.p.z-w.z)>1.4)moveTo(w,w.p.x,w.p.z,sp,dt);else if(w.p&&w.t<=0){w.t=.4;w.sw=1;digPile(w,()=>w.pack.push(0))}if(w.pack.length>=cp)w.st=1}
+    if(w.p&&hypot(w.p.x-w.x,w.p.z-w.z)>1.4)moveTo(w,w.p.x,w.p.z,sp,dt);else if(w.p&&w.t<=0){w.t=.4;w.sw=1;digPile(w,()=>w.pack.push(0))}w.w=w.p?0:(w.w||0)+dt;if(w.pack.length>=cp||(w.pack.length&&w.w>1))w.st=1}
    else{const m=MACH[r.from];w.w=S.out[r.from]>0?0:(w.w||0)+dt;if(moveTo(w,m.ox,m.oz+.5,sp,dt)&&w.t<=0&&S.out[r.from]>0&&w.pack.length<cp){w.t=hd;S.out[r.from]--;w.pack.push(m.o);fly(m.o,[m.ox,.5,m.oz],w.g)}if(w.pack.length>=cp||(w.pack.length&&w.w>1))w.st=1}}
   else{const m=r.to==='loja'?null:MACH[r.to],tx=m?m.ix:SHOP.x,tz=m?m.iz:SHOP.z;if(!w.pack.length)w.st=0;else if(moveTo(w,tx,tz,sp,dt)&&w.t<=0&&(!m||S.inp[r.to]<60)){w.t=hd;const it=w.pack.pop();if(m)S.inp[r.to]++;else S.stock[it]++;fly(it,[w.x,1,w.z],m?[m.x,.9,m.z]:[(R()-.5)*3,1,-8.2])}}}
  /* dia e noite */
@@ -1815,6 +1821,8 @@ const loop=t=>{requestAnimationFrame(loop);const raw=(t-last)/1000;last=t;const 
  if(!self.claude?.use){cnTick(raw);duTick(min(raw,1));soTick()}if(WALL||(CN.rt&&document.hidden)){draw(dt);return}if(HM&&(hmT+=raw)>.4){hmT=0;hmTick()}
  if(cine){cine.t+=dt;if(!cine.on){cine.on=1;setT('cineT',cine.T);setT('cineS',cine.S);$('cine').hidden=false;IN.x=IN.z=0;pid=null;$('joy').hidden=true}golems(dt*.5);if(cine.t>cine.d){cine=null;$('cine').hidden=true}}
  else if(!paused){if(gate(min(raw,.5))){draw(dt);return}if(!DU&&S.phase==='day'&&(S.lv.pa||S.world)&&S.time<dia()-3){const g=GOALS[curG()];gT=g&&S.seen!==g[0]+g[1]?gT+dt:0;if(gT>.9){gT=0;goalCard()}}if(SPY){const x=IN.x,z=IN.z;SPY.cam.x=clamp(SPY.cam.x+x*15*dt,-15,16);SPY.cam.z=clamp(SPY.cam.z+z*15*dt,-8,17);IN.x=IN.z=0;MUTE=1;step(dt);MUTE=0;IN.x=x;IN.z=z}else step(dt);sv+=dt;if(sv>5){sv=0;save();if(!DU)rkAuto();if(!DU&&performance.now()-CL.last>3e4)push()}}else if(!HM&&shutOn&&(shT+=raw)>.25){shT=0;if($('cdT'))setT('cdT',cdown(openAt(shutOn)-Date.now()));const w=isShut();if(!w){shutOn='';close()}else if(w!==shutOn||floor(TM.en)!==floor(shutN))closed(w)}draw(dt)};
+/* no tablet, menu e janelas crescem com a tela */
+const fitZ=()=>{const z=clamp(min(innerWidth/430,innerHeight/800),1,2.6),d=document.documentElement.style;d.setProperty('--z',z.toFixed(3));d.setProperty('--zh',min(z,1.6).toFixed(3))};fitZ();addEventListener('resize',fitZ);
 const audio=()=>{try{AC=AC||new (self.AudioContext||self.webkitAudioContext)();if(!SG){SG=AC.createGain();MG=AC.createGain();const L=AC.createDynamicsCompressor();SG.connect(L);MG.connect(L);L.connect(AC.destination);SG.gain.value=MG.gain.value=0;vol()}AC.resume()}catch(e){}};
 const go=()=>{if(isShut()==='ok'){TM.shut=0;saveTM()}wake();$('modal').hidden=true;paused=false;syncW();tune([523,659,784])};
 $('play').onclick=go;$('wall').onclick=e=>{const b=e.target.closest('[data-b]');if(b)wActs[b.dataset.b]?.()};$('gT').onclick=()=>{$('title').style.visibility='hidden';conta(()=>{$('modal').hidden=true;$('title').style.visibility='';titleCn()})};titleCn();addEventListener('online',()=>{if(cst==='off')enter(1)});$('rkT').onclick=()=>{$('title').style.visibility='hidden';ranking('g',()=>{$('modal').hidden=true;$('title').style.visibility=''})};

@@ -1735,7 +1735,7 @@ const step=dt=>{
    const d=w.fx;if(d){if(moveTo(w,d.px,d.pz,sp,dt)){turn(w,d.x-w.x,d.z-w.z,dt);if(fix(d,dt,.14)&&w.t<=0){w.t=.45;w.sw=1;burst(d.x,1.2,d.z+.8,'#ffc531',2,3)}}}else moveTo(w,-2.4,-3.6,sp,dt);continue}
   if(w.st===0){
    if(r.from==='praia'){if(S.world&&!S.lv.pa){moveTo(w,-3,7.6,sp,dt);continue}if(!w.p||w.p.a<1){w.p=null;let bd=99;for(const p of piles)if(p.a>=1){const d=hypot(p.x-w.x,p.z-w.z)+R()*4;if(d<bd){bd=d;w.p=p}}}
-    if(w.p&&hypot(w.p.x-w.x,w.p.z-w.z)>1.4)moveTo(w,w.p.x,w.p.z,sp,dt);else if(w.p&&w.t<=0){w.t=.4;w.sw=1;digPile(w,()=>w.pack.push(0))}if(w.pack.length>=cp)w.st=1}
+    if(w.p&&hypot(w.p.x-w.x,w.p.z-w.z)>1.4)moveTo(w,w.p.x,w.p.z,sp,dt);else if(w.p&&w.t<=0){w.t=.4;w.sw=1;digPile(w,()=>w.pack.push(0))}w.w=w.p?0:(w.w||0)+dt;if(w.pack.length>=cp||(w.pack.length&&w.w>1))w.st=1}
    else{const m=MACH[r.from];w.w=S.out[r.from]>0?0:(w.w||0)+dt;if(moveTo(w,m.ox,m.oz+.5,sp,dt)&&w.t<=0&&S.out[r.from]>0&&w.pack.length<cp){w.t=hd;S.out[r.from]--;w.pack.push(m.o);fly(m.o,[m.ox,.5,m.oz],w.g)}if(w.pack.length>=cp||(w.pack.length&&w.w>1))w.st=1}}
   else{const m=r.to==='loja'?null:MACH[r.to],tx=m?m.ix:SHOP.x,tz=m?m.iz:SHOP.z;if(!w.pack.length)w.st=0;else if(moveTo(w,tx,tz,sp,dt)&&w.t<=0&&(!m||S.inp[r.to]<60)){w.t=hd;const it=w.pack.pop();if(m)S.inp[r.to]++;else S.stock[it]++;fly(it,[w.x,1,w.z],m?[m.x,.9,m.z]:[(R()-.5)*3,1,-8.2])}}}
  /* dia e noite */
