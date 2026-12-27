@@ -19,5 +19,5 @@ if(cmd==='release'){
   fs.rmSync('www',{recursive:true,force:true});fs.cpSync('assets','www',{recursive:true});
   const m=JSON.parse(fs.readFileSync('update/version.json'));fs.copyFileSync('update/'+m.file,'www/game.html');fs.copyFileSync('update/version.json','www/version.json');fs.copyFileSync('loader.html','www/index.html');
   const repo=process.env.GITHUB_REPOSITORY,base=process.env.IV_BASE||(repo?`https://raw.githubusercontent.com/${repo}/main/update/`:'');
-  fs.writeFileSync('www/config.js','self.IV_CONFIG='+JSON.stringify({shell:SHELL,base})+'\n');console.log('APK com a versão',m.v,'| atualizações em',base||'(nenhum endereço)');
+  fs.writeFileSync('www/config.js','self.IV_CONFIG='+JSON.stringify({shell:SHELL,base,push:fs.existsSync('android/app/google-services.json')?1:0})+'\n');console.log('APK com a versão',m.v,'| atualizações em',base||'(nenhum endereço)');
 }else throw Error('use release ou bundle');

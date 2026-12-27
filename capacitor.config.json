@@ -3,5 +3,5 @@
   "appName": "Império do Vidro",
   "webDir": "www",
   "backgroundColor": "#17a7b5",
-  "plugins": { "SystemBars": { "hidden": true, "insetsHandling": "css" }, "LocalNotifications": { "smallIcon": "ic_aviso", "iconColor": "#17a7b5" } }
+  "plugins": { "SystemBars": { "hidden": true, "insetsHandling": "css" }, "LocalNotifications": { "smallIcon": "ic_aviso", "iconColor": "#17a7b5" }, "PushNotifications": { "presentationOptions": [] } }
 }

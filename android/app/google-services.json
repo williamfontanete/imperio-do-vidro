@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "9089600984",
+    "project_id": "imperio-do-vidro-7a231",
+    "storage_bucket": "imperio-do-vidro-7a231.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:9089600984:android:c90de989acc3aabdab76ad",
+        "android_client_info": {
+          "package_name": "br.com.imperiodovidro.teste"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAIC7TkA2cIKpc_0TSaECLc3sP_cc9YqSI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
