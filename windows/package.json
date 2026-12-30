@@ -10,6 +10,7 @@
   "devDependencies": { "electron": "45.8.3", "electron-builder": "26.18.0" },
   "build": {
     "appId": "br.com.imperiodovidro.windows",
+    "publish": null,
     "electronLanguages": ["pt-BR", "en-US"],
     "files": ["main.cjs", "preload.cjs", "www/**", "build/icon.png"],
     "win": { "icon": "build/icon.ico", "executableName": "Imperio do Vidro" },
