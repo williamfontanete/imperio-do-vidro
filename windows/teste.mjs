@@ -14,6 +14,8 @@ const start = async () => {
 };
 const ok = (n, c) => { console.log(c ? 'OK' : 'FALHOU', n); if (!c) process.exitCode = 1; };
 let a = await start(); await wait(3000); ok('jogo abriu, versão ' + await a.js('self.IV?.v'), await a.js('!!self.GAME'));
+const srv = (await import('node:http')).createServer((q, r) => { srv.ua = q.headers['user-agent']; r.writeHead(200, { 'Access-Control-Allow-Origin': '*' }); r.end('ok'); }); await new Promise(r => srv.listen(47999, '127.0.0.1', r));
+await a.js("fetch('http://127.0.0.1:47999/').then(r=>r.text())"); console.log(srv.ua); ok('identificação sem acento', !!srv.ua && /^[\x20-\x7e]+$/.test(srv.ua) && /ImperioDoVidro/.test(srv.ua)); srv.close();
 await a.js('GAME.go();GAME.S.look=GAME.S.look||{};GAME.S.coins=5555;GAME.close();1'); await wait(3000);
 const shot = async f => fs.writeFileSync('windows/' + f, Buffer.from((await a.cmd('Page.captureScreenshot')).data, 'base64')); await shot('tela1.png');
 const s0 = await a.js('innerWidth+"x"+innerHeight'), key = async (k, c) => { for (const type of ['keyDown', 'keyUp']) await a.cmd('Input.dispatchKeyEvent', { type, key: k, code: k, windowsVirtualKeyCode: c }); };

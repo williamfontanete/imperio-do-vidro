@@ -6,6 +6,8 @@ const PORT = 47821, WWW = path.join(__dirname, 'www'), HOME = 'jogo://app/index.
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 
 app.setPath('userData', process.env.IV_DADOS || path.join(app.getPath('appData'), 'imperio-do-vidro'));
+/* o servidor da conta recusa acento na identificação do programa */
+app.userAgentFallback = app.userAgentFallback.replace(/\S*[^\x20-\x7e]\S*/g, 'ImperioDoVidro/' + app.getVersion());
 app.setAppUserModelId('br.com.imperiodovidro.windows');
 /* outra janela na frente não deve contar como jogo fechado; minimizar conta */
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
