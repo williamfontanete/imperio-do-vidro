@@ -1,0 +1,35 @@
+name: Gerar Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['windows/**', '.github/workflows/windows.yml']
+permissions:
+  contents: write
+concurrency: windows
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults: { run: { shell: bash } }
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm version "1.0.$GITHUB_RUN_NUMBER" --no-git-tag-version && npm ci
+        working-directory: windows
+      - run: node build.mjs windows
+      - run: npm run dist
+        working-directory: windows
+      - name: Instalar e abrir de verdade
+        shell: pwsh
+        run: |
+          Start-Process windows/dist/Imperio-do-Vidro-Windows.exe -ArgumentList '/S' -Wait
+          node windows/teste.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: telas, path: "windows/tela*.png", if-no-files-found: ignore }
+      - run: |
+          gh release view windows >/dev/null 2>&1 || gh release create windows --latest=false --title "Império do Vidro para Windows" --notes "Baixe Imperio-do-Vidro-Windows.exe e abra. O jogo se atualiza sozinho."
+          gh release upload windows windows/dist/Imperio-do-Vidro-Windows.exe --clobber

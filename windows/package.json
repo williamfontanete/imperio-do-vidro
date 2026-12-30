@@ -1,0 +1,18 @@
+{
+  "name": "imperio-do-vidro-windows",
+  "productName": "Império do Vidro",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Império do Vidro para Windows",
+  "author": "William Fontanete",
+  "main": "main.cjs",
+  "scripts": { "dist": "electron-builder --win nsis --x64 --publish never" },
+  "devDependencies": { "electron": "45.8.3", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "br.com.imperiodovidro.windows",
+    "electronLanguages": ["pt-BR", "en-US"],
+    "files": ["main.cjs", "preload.cjs", "www/**", "build/icon.png"],
+    "win": { "icon": "build/icon.ico", "executableName": "Imperio do Vidro" },
+    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "shortcutName": "Império do Vidro", "artifactName": "Imperio-do-Vidro-Windows.exe", "deleteAppDataOnUninstall": false }
+  }
+}

@@ -1,5 +1,6 @@
 // node build.mjs release  -> gera update/ com um número de versão novo (é o que os celulares baixam)
 // node build.mjs bundle   -> copia a versão atual para www/ (é o que vai dentro do APK)
+// node build.mjs windows  -> o mesmo para windows/www/ (é o que vai dentro do instalador do Windows)
 import fs from 'node:fs';import crypto from 'node:crypto';
 const SHELL=1; // aumente só quando o jogo passar a depender de algo novo dentro do APK
 const cmd=process.argv[2];
@@ -15,9 +16,10 @@ if(cmd==='release'){
   const v=old.v+1,file=`game-${v}.html`;fs.mkdirSync('update',{recursive:true});
   for(const f of fs.readdirSync('update'))if(/^game-\d+\.html$/.test(f)&&+f.match(/\d+/)[0]<v-1)fs.rmSync('update/'+f);
   fs.writeFileSync('update/'+file,s);fs.writeFileSync('update/version.json',JSON.stringify({v,shell:SHELL,file,sha256})+'\n');console.log('Versão',v,'pronta');
-}else if(cmd==='bundle'){
-  fs.rmSync('www',{recursive:true,force:true});fs.cpSync('assets','www',{recursive:true});
-  const m=JSON.parse(fs.readFileSync('update/version.json'));fs.copyFileSync('update/'+m.file,'www/game.html');fs.copyFileSync('update/version.json','www/version.json');fs.copyFileSync('loader.html','www/index.html');
+}else if(cmd==='bundle'||cmd==='windows'){
+  const win=cmd==='windows',D=win?'windows/www':'www';
+  fs.rmSync(D,{recursive:true,force:true});fs.cpSync('assets',D,{recursive:true});
+  const m=JSON.parse(fs.readFileSync('update/version.json'));fs.copyFileSync('update/'+m.file,D+'/game.html');fs.copyFileSync('update/version.json',D+'/version.json');fs.copyFileSync('loader.html',D+'/index.html');
   const repo=process.env.GITHUB_REPOSITORY,base=process.env.IV_BASE||(repo?`https://raw.githubusercontent.com/${repo}/main/update/`:'');
-  fs.writeFileSync('www/config.js','self.IV_CONFIG='+JSON.stringify({shell:SHELL,base,push:fs.existsSync('android/app/google-services.json')?1:0})+'\n');console.log('APK com a versão',m.v,'| atualizações em',base||'(nenhum endereço)');
-}else throw Error('use release ou bundle');
+  fs.writeFileSync(D+'/config.js','self.IV_CONFIG='+JSON.stringify({shell:SHELL,base,...(win?{win:1}:{push:fs.existsSync('android/app/google-services.json')?1:0})})+'\n'+(win?fs.readFileSync('windows/ponte.js','utf8'):''));console.log((win?'Windows':'APK')+' com a versão',m.v,'| atualizações em',base||'(nenhum endereço)');
+}else throw Error('use release, bundle ou windows');
