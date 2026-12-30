@@ -17,7 +17,7 @@ let a = await start(); await wait(3000); ok('jogo abriu, versão ' + await a.js(
 await a.js('GAME.go();GAME.S.look=GAME.S.look||{};GAME.S.coins=5555;GAME.close();1'); await wait(3000);
 const shot = async f => fs.writeFileSync('windows/' + f, Buffer.from((await a.cmd('Page.captureScreenshot')).data, 'base64')); await shot('tela1.png');
 const s0 = await a.js('innerWidth+"x"+innerHeight'), key = async (k, c) => { for (const type of ['keyDown', 'keyUp']) await a.cmd('Input.dispatchKeyEvent', { type, key: k, code: k, windowsVirtualKeyCode: c }); };
-await key('F11', 122); await wait(2500); const s1 = await a.js('innerWidth+"x"+innerHeight'); console.log('tela cheia:', s0, '->', s1); await shot('tela2.png');
+execSync(`powershell -c "$w = New-Object -ComObject WScript.Shell; $w.AppActivate(${a.p.pid}); Start-Sleep 1; $w.SendKeys('{F11}')"`); await wait(2500); const s1 = await a.js('innerWidth+"x"+innerHeight'); ok('F11 tela cheia ' + s0 + ' -> ' + s1, s0 !== s1); ok('atualizações ligadas', (await a.js('IV_CONFIG.base')).endsWith('/main/update/')); await shot('tela2.png');
 await key('Escape', 27); await wait(800); ok('Esc pausa', await a.js('GAME.paused'));
 execSync(`powershell -c "(Get-Process -Id ${a.p.pid}).CloseMainWindow()"`); for (let i = 0; i < 12 && a.p.exitCode === null; i++) await wait(1000);
 ok('fechou pelo X', a.p.exitCode !== null); if (a.p.exitCode === null) a.p.kill(); await wait(2000);
